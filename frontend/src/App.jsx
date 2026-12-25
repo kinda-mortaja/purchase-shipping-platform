@@ -9,7 +9,6 @@ import { useData } from "./hooks/useData";
 import Calculator from "./pages/Calculator";
 import InvoiceDetails from "./pages/InvoiceDetails";
 import Invoices from "./pages/Invoices";
-import ItemNotes from "./pages/ItemNotes";
 import Notifications from "./pages/Notifications";
 import Orders from "./pages/Orders";
 import StatusUpdate from "./pages/StatusUpdate";
@@ -42,7 +41,6 @@ function App() {
       </nav>
       <Routes>
         <Route path="/orders" element={<Orders user={user} />} />
-        <Route path="/orders/:orderId/notes" element={<ItemNotes />} />
         {!isCustomer && (
           <>
             <Route
@@ -54,7 +52,7 @@ function App() {
         )}
         <Route path="/invoices" element={<Invoices />} />
         <Route path="/invoices/:id" element={<InvoiceDetails />} />
-        <Route path="/notifications" element={<Notifications user={user} />} />
+        <Route path="/notifications" element={<Notifications />} />
         <Route path="*" element={<Navigate to="/orders" replace />} />
       </Routes>
     </BrowserRouter>

@@ -11,7 +11,6 @@ import { Invoice, PaymentStatus } from './entities/invoice.entity';
 import { Order } from '../orders/entities/order.entity';
 import { ShipmentItem } from '../shipments/entities/shipment-item.entity';
 import { UserRole } from '../users/entities/user.entity';
-import { ActivityLogsService } from '../activity-logs/activity-logs.service';
 
 describe('InvoicesService', () => {
   let service: InvoicesService;
@@ -47,7 +46,6 @@ describe('InvoicesService', () => {
   const invoiceRepository = { findOne: jest.fn(), save: jest.fn() };
   const orderRepository = { findOne: jest.fn() };
   const shipmentItemRepository = { find: jest.fn() };
-  const activityLogsService = { create: jest.fn() };
 
   beforeEach(async () => {
     jest.resetAllMocks();
@@ -65,7 +63,6 @@ describe('InvoicesService', () => {
           provide: getRepositoryToken(ShipmentItem),
           useValue: shipmentItemRepository,
         },
-        { provide: ActivityLogsService, useValue: activityLogsService },
       ],
     }).compile();
 

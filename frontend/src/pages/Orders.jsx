@@ -6,6 +6,7 @@ import { useData } from "../hooks/useData";
 import { formatDate, formatMoney, formatStatus } from "../utils/format";
 
 function Orders({ user }) {
+  const isCustomer = user.role === "customer";
   const [filters, setFilters] = useState({});
   const [page, setPage] = useState(1);
 
@@ -45,7 +46,7 @@ function Orders({ user }) {
                   <th>Shipment</th>
                   <th>Date</th>
                   <th>Total</th>
-                  <th>Actions</th>
+                  {!isCustomer && <th>Actions</th>}
                 </tr>
               </thead>
               <tbody>
@@ -61,12 +62,11 @@ function Orders({ user }) {
                     <td>{order.shipmentNumber ?? "-"}</td>
                     <td>{formatDate(order.createdAt)}</td>
                     <td>{formatMoney(order.total, order.currency)}</td>
-                    <td className="links">
-                      <Link to={`/orders/${order.id}/notes`}>Notes</Link>
-                      {user.role !== "customer" && (
+                    {!isCustomer && (
+                      <td>
                         <Link to={`/calculator/${order.id}`}>Calculate</Link>
-                      )}
-                    </td>
+                      </td>
+                    )}
                   </tr>
                 ))}
               </tbody>

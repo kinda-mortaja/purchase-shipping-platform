@@ -8,7 +8,6 @@ import {
 import { InjectRepository } from '@nestjs/typeorm';
 import { Not, Repository } from 'typeorm';
 
-import { ActivityLogsService } from '../activity-logs/activity-logs.service';
 import { AuthUser } from '../common/auth-user';
 import { PaginationDto } from '../common/dto/pagination.dto/pagination.dto';
 import { Order } from '../orders/entities/order.entity';
@@ -31,8 +30,6 @@ export class InvoicesService {
 
     @InjectRepository(ShipmentItem)
     private readonly shipmentItemRepository: Repository<ShipmentItem>,
-
-    private readonly activityLogsService: ActivityLogsService,
   ) {}
 
   async calculate(calculateInvoiceDto: CalculateInvoiceDto, user: AuthUser) {
@@ -132,12 +129,6 @@ export class InvoicesService {
       currency: result.currency,
       issuedAt: new Date(),
     });
-
-    await this.activityLogsService.create(
-      user,
-      'invoice_saved',
-      `Saved invoice ${invoice.invoiceNumber} for order ${result.orderNumber}`,
-    );
 
     return { message: 'Invoice saved successfully', invoice };
   }

@@ -1,10 +1,9 @@
 import { useState } from "react";
-import ActivityLog from "../components/ActivityLog";
 import Pagination from "../components/Pagination";
 import { useData } from "../hooks/useData";
 import { request } from "../services/api";
 
-function Notifications({ user }) {
+function Notifications() {
   const [page, setPage] = useState(1);
   const [updateError, setUpdateError] = useState("");
   const { data, error, reload } = useData(`/notifications?page=${page}`);
@@ -67,7 +66,6 @@ function Notifications({ user }) {
           <Pagination {...data} onChange={setPage} />
         </>
       )}
-      {user.role !== "customer" && <ActivityLog />}
     </main>
   );
 }

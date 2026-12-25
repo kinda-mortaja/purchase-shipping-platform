@@ -13,7 +13,6 @@ import { AuthModule } from './auth/auth.module';
 import { OrderSearchModule } from './order-search/order-search.module';
 import { OrderStatusModule } from './order-status/order-status.module';
 import { NotificationsModule } from './notifications/notifications.module';
-import { ActivityLogsModule } from './activity-logs/activity-logs.module';
 import { ItemNotesModule } from './item-notes/item-notes.module';
 import { PreferencesModule } from './preferences/preferences.module';
 
@@ -43,7 +42,6 @@ import { PreferencesModule } from './preferences/preferences.module';
     OrderSearchModule,
     OrderStatusModule,
     NotificationsModule,
-    ActivityLogsModule,
     ItemNotesModule,
     PreferencesModule,
   ],

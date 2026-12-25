@@ -38,7 +38,6 @@
 
 .page input,
 .page select,
-.page textarea,
 .page button {
   font: inherit;
   font-size: 16px;
@@ -105,10 +104,6 @@ th,
   font-weight: 600;
 }
 
-.links a {
-  margin-right: 12px;
-}
-
 .status {
   padding: 2px 8px;
   border-radius: 4px;
@@ -139,33 +134,6 @@ th,
 .actions {
   justify-content: flex-end;
   margin-top: 20px;
-}
-
-.card {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 12px;
-  margin-top: 16px;
-  padding: 16px;
-  border: 1px solid var(--border);
-  border-radius: 6px;
-}
-
-.card h2 {
-  margin: 0;
-}
-
-.card .filters {
-  margin: 0;
-}
-
-.card textarea {
-  width: min(480px, 100%);
-}
-
-.card > label {
-  width: 100%;
 }
 
 .notifications {

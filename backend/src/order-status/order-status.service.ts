@@ -9,7 +9,6 @@ import {
 import { InjectRepository } from '@nestjs/typeorm';
 import { In, Repository } from 'typeorm';
 
-import { ActivityLogsService } from '../activity-logs/activity-logs.service';
 import { AuthUser } from '../common/auth-user';
 import { NotificationsService } from '../notifications/notifications.service';
 import { Order, OrderStatus } from '../orders/entities/order.entity';
@@ -42,7 +41,6 @@ export class OrderStatusService {
     private readonly orderRepository: Repository<Order>,
 
     private readonly notificationsService: NotificationsService,
-    private readonly activityLogsService: ActivityLogsService,
   ) {}
 
   async updateMany(updateStatusDto: UpdateStatusDto, user: AuthUser) {
@@ -104,13 +102,8 @@ export class OrderStatusService {
             `Order ${order.orderNumber} is now ${statusName}. ${note ?? ''}`.trim(),
         })),
       );
-      await this.activityLogsService.create(
-        user,
-        'status_updated',
-        `Changed ${orders.map((order) => order.orderNumber).join(', ')} to ${statusName}`,
-      );
     } catch (error) {
-      this.logger.error('Could not save the notifications or the log', error);
+      this.logger.error('Could not save the notifications', error);
     }
 
     return {

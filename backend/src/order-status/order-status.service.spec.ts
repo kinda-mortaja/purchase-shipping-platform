@@ -11,7 +11,6 @@ import { OrderStatusService } from './order-status.service';
 import { Order, OrderStatus } from '../orders/entities/order.entity';
 import { UserRole } from '../users/entities/user.entity';
 import { NotificationsService } from '../notifications/notifications.service';
-import { ActivityLogsService } from '../activity-logs/activity-logs.service';
 
 describe('OrderStatusService', () => {
   let service: OrderStatusService;
@@ -44,7 +43,6 @@ describe('OrderStatusService', () => {
     manager: { transaction: jest.fn() },
   };
   const notificationsService = { createMany: jest.fn() };
-  const activityLogsService = { create: jest.fn() };
 
   beforeEach(async () => {
     jest.resetAllMocks();
@@ -59,7 +57,6 @@ describe('OrderStatusService', () => {
         OrderStatusService,
         { provide: getRepositoryToken(Order), useValue: orderRepository },
         { provide: NotificationsService, useValue: notificationsService },
-        { provide: ActivityLogsService, useValue: activityLogsService },
       ],
     }).compile();
 
@@ -80,7 +77,6 @@ describe('OrderStatusService', () => {
       expect.objectContaining({ userId: 3, orderId: 1 }),
       expect.objectContaining({ userId: 4, orderId: 2 }),
     ]);
-    expect(activityLogsService.create).toHaveBeenCalledTimes(1);
   });
 
   it('should not update anything when one order cannot move to the new status', async () => {
