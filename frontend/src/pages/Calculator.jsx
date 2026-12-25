@@ -1,0 +1,101 @@
+import { useState } from "react";
+import { useNavigate, useParams } from "react-router-dom";
+import InvoiceSummary from "../components/InvoiceSummary";
+import { request } from "../services/api";
+
+function Calculator() {
+  const { orderId } = useParams();
+  const navigate = useNavigate();
+  const [commissionRate, setCommissionRate] = useState("");
+  const [otherFees, setOtherFees] = useState("0");
+  const [result, setResult] = useState(null);
+  const [error, setError] = useState("");
+
+  async function sendInvoice(path) {
+    setError("");
+
+    try {
+      return await request(path, {
+        method: "POST",
+        body: JSON.stringify({
+          orderId: Number(orderId),
+          commissionRate: Number(commissionRate),
+          otherFees: Number(otherFees),
+        }),
+      });
+    } catch (err) {
+      setError(err.message);
+      return null;
+    }
+  }
+
+  async function handleCalculate(event) {
+    event.preventDefault();
+    setResult(await sendInvoice("/invoices/calculate"));
+  }
+
+  async function handleSave() {
+    const saved = await sendInvoice("/invoices");
+
+    if (saved) {
+      navigate(`/invoices/${saved.invoice.id}`);
+    }
+  }
+
+  return (
+    <main className="page">
+      <h1>Cost calculator</h1>
+      <form className="filters" onSubmit={handleCalculate}>
+        <label>
+          Commission (%)
+          <input
+            type="number"
+            min="0"
+            max="100"
+            step="0.01"
+            required
+            value={commissionRate}
+            onChange={(event) => {
+              setCommissionRate(event.target.value);
+              setResult(null);
+            }}
+          />
+        </label>
+        <label>
+          Other fees
+          <input
+            type="number"
+            min="0"
+            max="100000"
+            step="0.01"
+            required
+            value={otherFees}
+            onChange={(event) => {
+              setOtherFees(event.target.value);
+              setResult(null);
+            }}
+          />
+        </label>
+        <button type="submit" className="primary">
+          Calculate
+        </button>
+      </form>
+      {error && (
+        <p className="error" role="alert">
+          {error}
+        </p>
+      )}
+      {result && (
+        <>
+          <h2>Order {result.orderNumber}</h2>
+          <InvoiceSummary items={result.items} invoice={result} />
+          <button type="button" className="primary" onClick={handleSave}>
+            Save invoice
+          </button>
+        </>
+      )}
+    </main>
+  );
+}
+
+export default Calculator;
