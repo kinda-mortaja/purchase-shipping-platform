@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
+import { MongooseModule } from '@nestjs/mongoose';
 import { TypeOrmModule } from '@nestjs/typeorm';
 
 import { AppController } from './app.controller';
@@ -9,6 +10,12 @@ import { OrdersModule } from './orders/orders.module';
 import { ShipmentsModule } from './shipments/shipments.module';
 import { InvoicesModule } from './invoices/invoices.module';
 import { AuthModule } from './auth/auth.module';
+import { OrderSearchModule } from './order-search/order-search.module';
+import { OrderStatusModule } from './order-status/order-status.module';
+import { NotificationsModule } from './notifications/notifications.module';
+import { ActivityLogsModule } from './activity-logs/activity-logs.module';
+import { ItemNotesModule } from './item-notes/item-notes.module';
+import { PreferencesModule } from './preferences/preferences.module';
 
 @Module({
   imports: [
@@ -27,11 +34,18 @@ import { AuthModule } from './auth/auth.module';
       autoLoadEntities: true,
       synchronize: false,
     }),
+    MongooseModule.forRoot(process.env.MONGODB_URI!),
     UsersModule,
     OrdersModule,
     ShipmentsModule,
     InvoicesModule,
-    AuthModule
+    AuthModule,
+    OrderSearchModule,
+    OrderStatusModule,
+    NotificationsModule,
+    ActivityLogsModule,
+    ItemNotesModule,
+    PreferencesModule,
   ],
   controllers: [AppController],
   providers: [AppService],
