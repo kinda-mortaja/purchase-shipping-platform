@@ -5,6 +5,7 @@ import {
   Post,
   Get,
   Patch,
+  Delete,
   Param,
   Req,
   UseGuards,
@@ -15,6 +16,7 @@ import { OrdersService } from './orders.service';
 
 import { CreateOrderDto } from './dto/create-order.dto';
 import { UpdateOrderDto } from './dto/update-order.dto';
+import { UpdateOrderItemDto } from './dto/update-order-item.dto';
 import { UpdateOrderStatusDto } from './dto/update-order-status.dto';
 import { AssignOrderDto } from './dto/assign-order.dto';
 
@@ -68,6 +70,36 @@ export class OrdersController {
     return this.ordersService.updateOrder(
       id,
       updateOrderDto,
+      req.user,
+    );
+  }
+
+  // Update a specific order item
+  @Patch(':orderId/items/:itemId')
+  updateOrderItem(
+    @Param('orderId', ParseIntPipe) orderId: number,
+    @Param('itemId', ParseIntPipe) itemId: number,
+    @Body() updateOrderItemDto: UpdateOrderItemDto,
+    @Req() req: any,
+  ) {
+    return this.ordersService.updateOrderItem(
+      orderId,
+      itemId,
+      updateOrderItemDto,
+      req.user,
+    );
+  }
+
+  // Delete a specific order item
+  @Delete(':orderId/items/:itemId')
+  deleteOrderItem(
+    @Param('orderId', ParseIntPipe) orderId: number,
+    @Param('itemId', ParseIntPipe) itemId: number,
+    @Req() req: any,
+  ) {
+    return this.ordersService.deleteOrderItem(
+      orderId,
+      itemId,
       req.user,
     );
   }

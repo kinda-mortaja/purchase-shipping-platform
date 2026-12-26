@@ -14,6 +14,7 @@ import { OrderItem } from './entities/order-item.entity';
 import { User, UserRole } from '../users/entities/user.entity';
 
 import { UpdateOrderDto } from './dto/update-order.dto';
+import { UpdateOrderItemDto } from './dto/update-order-item.dto';
 
 @Injectable()
 export class OrdersService {
@@ -219,6 +220,151 @@ export class OrdersService {
     }
 
     await this.orderRepository.save(order);
+
+    return this.findOne(orderId, user);
+  }
+
+  // Update an order item
+  async updateOrderItem(
+    orderId: number,
+    itemId: number,
+    data: UpdateOrderItemDto,
+    user: User,
+  ) {
+    const order = await this.orderRepository.findOne({
+      where: {
+        id: orderId,
+      },
+      relations: {
+        customer: true,
+      },
+    });
+
+    if (!order) {
+      throw new NotFoundException('Order not found');
+    }
+
+    // Only admin or the order owner can edit
+    if (
+      user.role !== UserRole.ADMIN &&
+      (
+        user.role !== UserRole.CUSTOMER ||
+        order.customer.id !== user.id
+      )
+    ) {
+      throw new ForbiddenException(
+        'You are not allowed to update this order',
+      );
+    }
+
+    // Customers can edit pending orders only
+    if (
+      user.role === UserRole.CUSTOMER &&
+      order.status !== OrderStatus.PENDING
+    ) {
+      throw new BadRequestException(
+        'Only pending orders can be edited',
+      );
+    }
+
+    // Find item inside the specified order
+    const item = await this.orderItemRepository.findOne({
+      where: {
+        id: itemId,
+        order: {
+          id: orderId,
+        },
+      },
+    });
+
+    if (!item) {
+      throw new NotFoundException(
+        'Order item not found',
+      );
+    }
+
+    // Update only the supplied fields
+    Object.assign(item, data);
+
+    await this.orderItemRepository.save(item);
+
+    return this.findOne(orderId, user);
+  }
+
+  // Delete an order item
+  async deleteOrderItem(
+    orderId: number,
+    itemId: number,
+    user: User,
+  ) {
+    const order = await this.orderRepository.findOne({
+      where: {
+        id: orderId,
+      },
+      relations: {
+        customer: true,
+      },
+    });
+
+    if (!order) {
+      throw new NotFoundException('Order not found');
+    }
+
+    // Only admin or the order owner can delete items
+    if (
+      user.role !== UserRole.ADMIN &&
+      (
+        user.role !== UserRole.CUSTOMER ||
+        order.customer.id !== user.id
+      )
+    ) {
+      throw new ForbiddenException(
+        'You are not allowed to delete items from this order',
+      );
+    }
+
+    // Customers can edit pending orders only
+    if (
+      user.role === UserRole.CUSTOMER &&
+      order.status !== OrderStatus.PENDING
+    ) {
+      throw new BadRequestException(
+        'Only pending orders can be edited',
+      );
+    }
+
+    // Find item inside the specified order
+    const item = await this.orderItemRepository.findOne({
+      where: {
+        id: itemId,
+        order: {
+          id: orderId,
+        },
+      },
+    });
+
+    if (!item) {
+      throw new NotFoundException(
+        'Order item not found',
+      );
+    }
+
+    // Prevent deleting the last item
+    const itemsCount = await this.orderItemRepository.count({
+      where: {
+        order: {
+          id: orderId,
+        },
+      },
+    });
+
+    if (itemsCount <= 1) {
+      throw new BadRequestException(
+        'An order must contain at least one item',
+      );
+    }
+
+    await this.orderItemRepository.remove(item);
 
     return this.findOne(orderId, user);
   }
