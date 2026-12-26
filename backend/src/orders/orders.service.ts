@@ -79,12 +79,10 @@ export class OrdersService {
     return this.findOne(savedOrder.id, customer);
   }
 
-  // Get all orders according to user role
+  // Get orders according to user role
   async findAll(user: User) {
-    if (
-      user.role === UserRole.ADMIN ||
-      user.role === UserRole.AGENT
-    ) {
+    // Admin can see all orders
+    if (user.role === UserRole.ADMIN) {
       return this.orderRepository.find({
         relations: {
           customer: true,
@@ -97,6 +95,26 @@ export class OrdersService {
       });
     }
 
+    // Agent can see only assigned orders
+    if (user.role === UserRole.AGENT) {
+      return this.orderRepository.find({
+        where: {
+          agent: {
+            id: user.id,
+          },
+        },
+        relations: {
+          customer: true,
+          agent: true,
+          items: true,
+        },
+        order: {
+          createdAt: 'DESC',
+        },
+      });
+    }
+
+    // Customer can see only their own orders
     return this.orderRepository.find({
       where: {
         customer: {
@@ -129,6 +147,7 @@ export class OrdersService {
       throw new NotFoundException('Order not found');
     }
 
+    // Customer can access only their own orders
     if (
       user.role === UserRole.CUSTOMER &&
       order.customer.id !== user.id
@@ -138,10 +157,59 @@ export class OrdersService {
       );
     }
 
+    // Agent can access only orders assigned to them
+    if (
+      user.role === UserRole.AGENT &&
+      order.agent?.id !== user.id
+    ) {
+      throw new ForbiddenException(
+        'You are not allowed to access this order',
+      );
+    }
+
     return order;
   }
 
-  // Update order status
+  // Assign order to an agent (Admin only)
+  async assignOrder(
+    orderId: number,
+    agentId: number,
+    user: User,
+  ) {
+    if (user.role !== UserRole.ADMIN) {
+      throw new ForbiddenException(
+        'Only admin can assign orders',
+      );
+    }
+
+    const order = await this.orderRepository.findOne({
+      where: {
+        id: orderId,
+      },
+    });
+
+    if (!order) {
+      throw new NotFoundException('Order not found');
+    }
+
+    const agent = await this.userRepository.findOne({
+      where: {
+        id: agentId,
+        role: UserRole.AGENT,
+        isActive: true,
+      },
+    });
+
+    if (!agent) {
+      throw new NotFoundException('Active agent not found');
+    }
+
+    order.agent = agent;
+
+    return this.orderRepository.save(order);
+  }
+
+  // Update order status (Admin or assigned Agent)
   async updateStatus(
     orderId: number,
     status: OrderStatus,
@@ -160,10 +228,23 @@ export class OrdersService {
       where: {
         id: orderId,
       },
+      relations: {
+        agent: true,
+      },
     });
 
     if (!order) {
       throw new NotFoundException('Order not found');
+    }
+
+    // Agent can update only assigned orders
+    if (
+      user.role === UserRole.AGENT &&
+      order.agent?.id !== user.id
+    ) {
+      throw new ForbiddenException(
+        'You can only update orders assigned to you',
+      );
     }
 
     if (!Object.values(OrderStatus).includes(status)) {

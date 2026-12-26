@@ -12,14 +12,16 @@ import {
 } from '@nestjs/common';
 
 import { OrdersService } from './orders.service';
+
 import { CreateOrderDto } from './dto/create-order.dto';
+import { UpdateOrderStatusDto } from './dto/update-order-status.dto';
+import { AssignOrderDto } from './dto/assign-order.dto';
 
 import { JwtAuthGuard } from '../auth/guards/jwt-auth/jwt-auth.guard';
 import { RolesGuard } from '../auth/guards/roles.guard';
 import { Roles } from '../auth/decorators/roles.decorator';
-import { UpdateOrderStatusDto } from './dto/update-order-status.dto';
+
 import { UserRole } from '../users/entities/user.entity';
-import { OrderStatus } from './entities/order.entity';
 
 @Controller('orders')
 @UseGuards(JwtAuthGuard)
@@ -40,25 +42,38 @@ export class OrdersController {
     );
   }
 
-  // Get all orders according to user role
+  // Get all orders
   @Get()
   findAll(@Req() req: any) {
     return this.ordersService.findAll(req.user);
   }
 
-  // Get a specific order
+  // Get one order by ID
   @Get(':id')
   findOne(
     @Param('id', ParseIntPipe) id: number,
     @Req() req: any,
   ) {
-    return this.ordersService.findOne(
+    return this.ordersService.findOne(id, req.user);
+  }
+
+  // Assign order to an agent (Admin only)
+  @Post(':id/assign')
+  @UseGuards(RolesGuard)
+  @Roles(UserRole.ADMIN)
+  assignOrder(
+    @Param('id', ParseIntPipe) id: number,
+    @Body() assignOrderDto: AssignOrderDto,
+    @Req() req: any,
+  ) {
+    return this.ordersService.assignOrder(
       id,
+      assignOrderDto.agentId,
       req.user,
     );
   }
 
-  // Update order status - Admin and Agent only
+  // Update order status (Admin and assigned Agent only)
   @Patch(':id/status')
   @UseGuards(RolesGuard)
   @Roles(UserRole.ADMIN, UserRole.AGENT)
@@ -72,5 +87,5 @@ export class OrdersController {
       updateOrderStatusDto.status,
       req.user,
     );
- }
+  }
 }
