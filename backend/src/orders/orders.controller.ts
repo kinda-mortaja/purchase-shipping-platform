@@ -14,6 +14,7 @@ import {
 import { OrdersService } from './orders.service';
 
 import { CreateOrderDto } from './dto/create-order.dto';
+import { UpdateOrderDto } from './dto/update-order.dto';
 import { UpdateOrderStatusDto } from './dto/update-order-status.dto';
 import { AssignOrderDto } from './dto/assign-order.dto';
 
@@ -42,19 +43,33 @@ export class OrdersController {
     );
   }
 
-  // Get all orders
+  // Get all orders according to user role
   @Get()
   findAll(@Req() req: any) {
     return this.ordersService.findAll(req.user);
   }
 
-  // Get one order by ID
+  // Get one order
   @Get(':id')
   findOne(
     @Param('id', ParseIntPipe) id: number,
     @Req() req: any,
   ) {
     return this.ordersService.findOne(id, req.user);
+  }
+
+  // Update order details
+  @Patch(':id')
+  updateOrder(
+    @Param('id', ParseIntPipe) id: number,
+    @Body() updateOrderDto: UpdateOrderDto,
+    @Req() req: any,
+  ) {
+    return this.ordersService.updateOrder(
+      id,
+      updateOrderDto,
+      req.user,
+    );
   }
 
   // Assign order to an agent (Admin only)
@@ -73,7 +88,7 @@ export class OrdersController {
     );
   }
 
-  // Update order status (Admin and assigned Agent only)
+  // Update order status (Admin or assigned Agent)
   @Patch(':id/status')
   @UseGuards(RolesGuard)
   @Roles(UserRole.ADMIN, UserRole.AGENT)

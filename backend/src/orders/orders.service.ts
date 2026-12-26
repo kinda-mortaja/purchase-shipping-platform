@@ -13,6 +13,8 @@ import { Order, OrderStatus } from './entities/order.entity';
 import { OrderItem } from './entities/order-item.entity';
 import { User, UserRole } from '../users/entities/user.entity';
 
+import { UpdateOrderDto } from './dto/update-order.dto';
+
 @Injectable()
 export class OrdersService {
   constructor(
@@ -168,6 +170,57 @@ export class OrdersService {
     }
 
     return order;
+  }
+
+  // Update order details (Admin or order owner)
+  async updateOrder(
+    orderId: number,
+    data: UpdateOrderDto,
+    user: User,
+  ) {
+    const order = await this.orderRepository.findOne({
+      where: {
+        id: orderId,
+      },
+      relations: {
+        customer: true,
+      },
+    });
+
+    if (!order) {
+      throw new NotFoundException('Order not found');
+    }
+
+    // Only admin or the order owner can edit
+    if (
+      user.role !== UserRole.ADMIN &&
+      (
+        user.role !== UserRole.CUSTOMER ||
+        order.customer.id !== user.id
+      )
+    ) {
+      throw new ForbiddenException(
+        'You are not allowed to update this order',
+      );
+    }
+
+    // Customers can edit pending orders only
+    if (
+      user.role === UserRole.CUSTOMER &&
+      order.status !== OrderStatus.PENDING
+    ) {
+      throw new BadRequestException(
+        'Only pending orders can be edited',
+      );
+    }
+
+    if (data.notes !== undefined) {
+      order.notes = data.notes;
+    }
+
+    await this.orderRepository.save(order);
+
+    return this.findOne(orderId, user);
   }
 
   // Assign order to an agent (Admin only)
