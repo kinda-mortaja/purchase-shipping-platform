@@ -56,11 +56,20 @@ export class OrderStatusService {
 
     const orders = await this.orderRepository.find({
       where: { id: In(orderIds) },
-      relations: { customer: true },
+      relations: { customer: true, agent: true },
     });
 
     if (orders.length !== orderIds.length) {
       throw new NotFoundException('Some of the selected orders do not exist');
+    }
+
+    if (
+      user.role === UserRole.AGENT &&
+      orders.some((order) => order.agent?.id !== user.id)
+    ) {
+      throw new ForbiddenException(
+        'You can only update orders assigned to you',
+      );
     }
 
     const statusName = status.replace('_', ' ');

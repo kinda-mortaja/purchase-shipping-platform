@@ -13,8 +13,8 @@ import { JwtAuthGuard } from '../auth/guards/jwt-auth/jwt-auth.guard';
 import { PaginationDto } from '../common/dto/pagination.dto/pagination.dto';
 import { NotificationsService } from './notifications.service';
 
-@UseGuards(JwtAuthGuard)
 @Controller('notifications')
+@UseGuards(JwtAuthGuard)
 export class NotificationsController {
   constructor(private readonly notificationsService: NotificationsService) {}
 

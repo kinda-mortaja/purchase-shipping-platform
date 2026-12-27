@@ -59,6 +59,10 @@ export class OrderSearchService {
       query.andWhere('customer.id = :userId', { userId: user.id });
     }
 
+    if (user.role === UserRole.AGENT) {
+      query.andWhere('orders.agentId = :userId', { userId: user.id });
+    }
+
     if (search) {
       query.andWhere(
         '(customer.fullName LIKE :search OR orders.orderNumber LIKE :search)',

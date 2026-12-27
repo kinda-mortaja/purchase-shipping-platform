@@ -28,12 +28,14 @@ describe('OrderStatusService', () => {
       orderNumber: 'ORD-1',
       status: OrderStatus.APPROVED,
       customer: { id: 3 },
+      agent: { id: 2 },
     },
     {
       id: 2,
       orderNumber: 'ORD-2',
       status: OrderStatus.APPROVED,
       customer: { id: 4 },
+      agent: { id: 2 },
     },
   ];
 
@@ -127,6 +129,22 @@ describe('OrderStatusService', () => {
       ForbiddenException,
     );
     await expect(service.updateMany(approve, admin)).resolves.toMatchObject({
+      updated: 2,
+    });
+  });
+
+  it('should not let agents update orders that are not assigned to them', async () => {
+    orderRepository.find.mockResolvedValue([
+      orders[0],
+      { ...orders[1], agent: null },
+    ]);
+    const purchase = { orderIds: [1, 2], status: OrderStatus.PURCHASED };
+
+    await expect(service.updateMany(purchase, agent)).rejects.toThrow(
+      ForbiddenException,
+    );
+    expect(manager.update).not.toHaveBeenCalled();
+    await expect(service.updateMany(purchase, admin)).resolves.toMatchObject({
       updated: 2,
     });
   });

@@ -24,6 +24,7 @@ describe('InvoicesService', () => {
   const order = {
     id: 7,
     orderNumber: 'ORD-7',
+    agent: { id: 2 },
     items: [
       {
         id: 1,
@@ -117,6 +118,14 @@ describe('InvoicesService', () => {
     await expect(
       service.calculate({ orderId: 7, commissionRate: 10 }, agent),
     ).rejects.toThrow(BadRequestException);
+  });
+
+  it('should not let agents calculate orders that are not assigned to them', async () => {
+    orderRepository.findOne.mockResolvedValue({ ...order, agent: { id: 8 } });
+
+    await expect(
+      service.calculate({ orderId: 7, commissionRate: 10 }, agent),
+    ).rejects.toThrow(ForbiddenException);
   });
 
   it('should not let customers calculate invoices', async () => {

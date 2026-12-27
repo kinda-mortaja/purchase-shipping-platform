@@ -41,11 +41,15 @@ export class InvoicesService {
 
     const order = await this.orderRepository.findOne({
       where: { id: orderId },
-      relations: { items: true },
+      relations: { items: true, agent: true },
     });
 
     if (!order) {
       throw new NotFoundException('Order not found');
+    }
+
+    if (user.role === UserRole.AGENT && order.agent?.id !== user.id) {
+      throw new ForbiddenException('You are not allowed to access this order');
     }
 
     if (order.items.length === 0) {
@@ -159,8 +163,12 @@ export class InvoicesService {
   }
 
   private ownedBy(user: AuthUser) {
-    return user.role === UserRole.CUSTOMER
-      ? { order: { customer: { id: user.id } } }
-      : {};
+    if (user.role === UserRole.ADMIN) {
+      return {};
+    }
+
+    return user.role === UserRole.AGENT
+      ? { order: { agent: { id: user.id } } }
+      : { order: { customer: { id: user.id } } };
   }
 }
