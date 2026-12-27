@@ -4,11 +4,11 @@ import { TypeOrmModule } from '@nestjs/typeorm';
 import { Invoice } from './entities/invoice.entity';
 import { InvoicesController } from './invoices.controller';
 import { InvoicesService } from './invoices.service';
-import { OrdersModule } from '../orders/orders.module';
-import { ShipmentsModule } from '../shipments/shipments.module';
+import { Order } from '../orders/entities/order.entity';
+import { ShipmentItem } from '../shipments/entities/shipment-item.entity';
 
 @Module({
-  imports: [TypeOrmModule.forFeature([Invoice]), OrdersModule, ShipmentsModule],
+  imports: [TypeOrmModule.forFeature([Invoice, Order, ShipmentItem])],
   controllers: [InvoicesController],
   providers: [InvoicesService],
   exports: [TypeOrmModule],
