@@ -4,6 +4,7 @@ node_modules/
 # Environment files
 .env
 .env.*
+!.env.example
 
 # Build outputs
 dist/
@@ -14,3 +15,6 @@ build/
 
 # IDE
 .vscode/
+
+# Local database backup
+purchase_shipping_db_backup.sql

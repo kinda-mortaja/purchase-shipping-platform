@@ -13,6 +13,10 @@ import { RegisterDto } from './dto/register.dto/register.dto';
 import { LoginDto } from './dto/login.dto/login.dto';
 import { JwtAuthGuard } from './guards/jwt-auth/jwt-auth.guard';
 
+import { Roles } from './decorators/roles.decorator';
+import { RolesGuard } from './guards/roles.guard';
+import { UserRole } from '../users/entities/user.entity';
+
 @Controller('auth')
 export class AuthController {
   constructor(
@@ -33,5 +37,14 @@ export class AuthController {
   @Get('me')
   getProfile(@Req() req: any) {
     return req.user;
+  }
+
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(UserRole.ADMIN)
+  @Get('admin-check')
+  adminCheck() {
+    return {
+      message: 'Welcome Admin! You have access.',
+    };
   }
 }
