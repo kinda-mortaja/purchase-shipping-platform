@@ -1,91 +1,79 @@
 import {
-  Controller,
-  Get,
-  Post,
-  Patch,
-  Delete,
   Body,
+  Controller,
+  Delete,
+  Get,
   Param,
   ParseIntPipe,
+  Patch,
+  Post,
+  Req,
   UseGuards,
 } from '@nestjs/common';
 
-import { ShipmentsService } from './shipments.service';
-
+import { Roles } from '../auth/decorators/roles.decorator';
+import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
+import { RolesGuard } from '../auth/guards/roles.guard';
+import { UserRole } from '../users/entities/user.entity';
+import { BulkAssignOrdersDto } from './dto/bulk-assign-orders.dto';
 import { CreateShipmentDto } from './dto/create-shipment.dto';
 import { UpdateShipmentDto } from './dto/update-shipment.dto';
+import { ShipmentsService } from './shipments.service';
 
-import { JwtAuthGuard } from '../auth/guards/jwt-auth/jwt-auth.guard';
-import { RolesGuard } from '../auth/guards/roles.guard';
-import { Roles } from '../auth/decorators/roles.decorator';
-import { CurrentUser } from '../auth/decorators/current-user.decorator';
-
-import { UserRole } from '../users/entities/user.entity';
-@Controller('shipments')
 @UseGuards(JwtAuthGuard, RolesGuard)
+@Controller('shipments')
 export class ShipmentsController {
-  constructor(
-    private readonly shipmentsService: ShipmentsService,
-  ) {}
+  constructor(private readonly shipmentsService: ShipmentsService) {}
 
-  // Create shipment
+  @Get()
+  findAll(@Req() req: any) {
+    return this.shipmentsService.findAll(req.user);
+  }
+
+  @Get(':id')
+  findOne(@Param('id', ParseIntPipe) id: number, @Req() req: any) {
+    return this.shipmentsService.findOne(id, req.user);
+  }
+
   @Post()
   @Roles(UserRole.ADMIN)
-  create(
-    @Body() dto: CreateShipmentDto,
-    @CurrentUser() user: any,
-  ) {
-    return this.shipmentsService.create(dto, user);
+  create(@Body() createShipmentDto: CreateShipmentDto, @Req() req: any) {
+    return this.shipmentsService.create(createShipmentDto, req.user);
   }
 
-  // Get all shipments
-  @Get()
-  @Roles(
-    UserRole.ADMIN,
-    UserRole.AGENT,
-    UserRole.CUSTOMER,
-  )
-  findAll(@CurrentUser() user: any) {
-    return this.shipmentsService.findAll(user);
-  }
-
-  // Get one shipment
-  @Get(':id')
-  @Roles(
-    UserRole.ADMIN,
-    UserRole.AGENT,
-    UserRole.CUSTOMER,
-  )
-  findOne(
-    @Param('id', ParseIntPipe) id: number,
-    @CurrentUser() user: any,
-  ) {
-    return this.shipmentsService.findOne(id, user);
-  }
-
-  // Update shipment
   @Patch(':id')
   @Roles(UserRole.ADMIN, UserRole.AGENT)
   update(
     @Param('id', ParseIntPipe) id: number,
-    @Body() dto: UpdateShipmentDto,
-    @CurrentUser() user: any,
+    @Body() updateShipmentDto: UpdateShipmentDto,
+    @Req() req: any,
   ) {
-    return this.shipmentsService.update(
-      id,
-      dto,
-      user,
-    );
+    return this.shipmentsService.update(id, updateShipmentDto, req.user);
   }
 
-  // Delete shipment
   @Delete(':id')
   @Roles(UserRole.ADMIN)
-  remove(
+  remove(@Param('id', ParseIntPipe) id: number, @Req() req: any) {
+    return this.shipmentsService.remove(id, req.user);
+  }
+
+  @Post(':id/orders/bulk')
+  @Roles(UserRole.ADMIN, UserRole.AGENT)
+  assignOrders(
     @Param('id', ParseIntPipe) id: number,
-    @CurrentUser() user: any,
+    @Body() dto: BulkAssignOrdersDto,
+    @Req() req: any,
   ) {
-    return this.shipmentsService.remove(id, user);
+    return this.shipmentsService.assignOrders(id, dto.orderIds, req.user);
+  }
+
+  @Delete(':id/items/:shipmentItemId')
+  @Roles(UserRole.ADMIN, UserRole.AGENT)
+  removeItem(
+    @Param('id', ParseIntPipe) id: number,
+    @Param('shipmentItemId', ParseIntPipe) shipmentItemId: number,
+    @Req() req: any,
+  ) {
+    return this.shipmentsService.removeItem(id, shipmentItemId, req.user);
   }
 }
-

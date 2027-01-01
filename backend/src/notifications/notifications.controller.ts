@@ -9,8 +9,8 @@ import {
 } from '@nestjs/common';
 import { ParseObjectIdPipe } from '@nestjs/mongoose';
 
-import { JwtAuthGuard } from '../auth/guards/jwt-auth/jwt-auth.guard';
-import { PaginationDto } from '../common/dto/pagination.dto/pagination.dto';
+import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
+import { PaginationDto } from '../common/dto/pagination.dto';
 import { NotificationsService } from './notifications.service';
 
 @Controller('notifications')

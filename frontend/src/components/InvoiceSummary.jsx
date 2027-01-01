@@ -1,6 +1,7 @@
-import { formatMoney } from "../utils/format";
+import { usePreferences } from "../context/usePreferences";
 
 function InvoiceSummary({ items, invoice }) {
+  const { t, formatConvertedMoney } = usePreferences();
   const { currency } = invoice;
 
   return (
@@ -8,10 +9,10 @@ function InvoiceSummary({ items, invoice }) {
       <table>
         <thead>
           <tr>
-            <th>Item</th>
-            <th>Quantity</th>
-            <th>Price</th>
-            <th>Total</th>
+            <th>{t("item")}</th>
+            <th>{t("quantity")}</th>
+            <th>{t("price")}</th>
+            <th>{t("total")}</th>
           </tr>
         </thead>
         <tbody>
@@ -19,31 +20,33 @@ function InvoiceSummary({ items, invoice }) {
             <tr key={item.id}>
               <td>{item.productName}</td>
               <td>{item.quantity}</td>
-              <td>{formatMoney(item.unitPrice, currency)}</td>
-              <td>{formatMoney(item.unitPrice * item.quantity, currency)}</td>
+              <td>{formatConvertedMoney(item.unitPrice, currency)}</td>
+              <td>
+                {formatConvertedMoney(item.unitPrice * item.quantity, currency)}
+              </td>
             </tr>
           ))}
         </tbody>
         <tfoot>
           <tr>
-            <td colSpan="3">Items total</td>
-            <td>{formatMoney(invoice.subtotal, currency)}</td>
+            <td colSpan="3">{t("itemsTotal")}</td>
+            <td>{formatConvertedMoney(invoice.subtotal, currency)}</td>
           </tr>
           <tr>
-            <td colSpan="3">Commission</td>
-            <td>{formatMoney(invoice.commissionAmount, currency)}</td>
+            <td colSpan="3">{t("commission")}</td>
+            <td>{formatConvertedMoney(invoice.commissionAmount, currency)}</td>
           </tr>
           <tr>
-            <td colSpan="3">Shipping</td>
-            <td>{formatMoney(invoice.shippingAmount, currency)}</td>
+            <td colSpan="3">{t("shipping")}</td>
+            <td>{formatConvertedMoney(invoice.shippingAmount, currency)}</td>
           </tr>
           <tr>
-            <td colSpan="3">Other fees</td>
-            <td>{formatMoney(invoice.otherFees, currency)}</td>
+            <td colSpan="3">{t("otherFees")}</td>
+            <td>{formatConvertedMoney(invoice.otherFees, currency)}</td>
           </tr>
           <tr className="total">
-            <td colSpan="3">Invoice total</td>
-            <td>{formatMoney(invoice.totalAmount, currency)}</td>
+            <td colSpan="3">{t("invoiceTotal")}</td>
+            <td>{formatConvertedMoney(invoice.totalAmount, currency)}</td>
           </tr>
         </tfoot>
       </table>

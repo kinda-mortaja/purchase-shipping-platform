@@ -9,9 +9,9 @@ import {
 } from '@nestjs/common';
 
 import { AuthService } from './auth.service';
-import { RegisterDto } from './dto/register.dto/register.dto';
-import { LoginDto } from './dto/login.dto/login.dto';
-import { JwtAuthGuard } from './guards/jwt-auth/jwt-auth.guard';
+import { RegisterDto } from './dto/register.dto';
+import { LoginDto } from './dto/login.dto';
+import { JwtAuthGuard } from './guards/jwt-auth.guard';
 
 import { Roles } from './decorators/roles.decorator';
 import { RolesGuard } from './guards/roles.guard';
@@ -36,7 +36,7 @@ export class AuthController {
   @UseGuards(JwtAuthGuard)
   @Get('me')
   getProfile(@Req() req: any) {
-    return req.user;
+    return this.authService.getProfile(req.user.id);
   }
 
   @UseGuards(JwtAuthGuard, RolesGuard)

@@ -1,4 +1,7 @@
+import { usePreferences } from "../context/usePreferences";
+
 function Pagination({ page, limit, total, onChange }) {
+  const { t } = usePreferences();
   const pages = Math.max(1, Math.ceil(total / limit));
 
   return (
@@ -8,17 +11,15 @@ function Pagination({ page, limit, total, onChange }) {
         disabled={page <= 1}
         onClick={() => onChange(page - 1)}
       >
-        Previous
+        {t("previous")}
       </button>
-      <span>
-        Page {page} of {pages}
-      </span>
+      <span>{t("pageOf", { page, pages })}</span>
       <button
         type="button"
         disabled={page >= pages}
         onClick={() => onChange(page + 1)}
       >
-        Next
+        {t("next")}
       </button>
     </div>
   );

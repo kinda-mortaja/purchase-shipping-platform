@@ -9,12 +9,12 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { Not, Repository } from 'typeorm';
 
 import { AuthUser } from '../common/auth-user';
-import { PaginationDto } from '../common/dto/pagination.dto/pagination.dto';
+import { PaginationDto } from '../common/dto/pagination.dto';
 import { Order } from '../orders/entities/order.entity';
 import { ShipmentItem } from '../shipments/entities/shipment-item.entity';
 import { ShipmentStatus } from '../shipments/entities/shipment.entity';
 import { UserRole } from '../users/entities/user.entity';
-import { CalculateInvoiceDto } from './dto/calculate-invoice.dto/calculate-invoice.dto';
+import { CalculateInvoiceDto } from './dto/calculate-invoice.dto';
 import { Invoice, PaymentStatus } from './entities/invoice.entity';
 
 const toCents = (amount: number | null) => Math.round(Number(amount) * 100);

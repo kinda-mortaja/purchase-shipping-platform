@@ -1,23 +1,33 @@
-
 import {
-  Injectable,
-  NotFoundException,
-  ForbiddenException,
   BadRequestException,
+  ConflictException,
+  ForbiddenException,
+  Inject,
+  Injectable,
+  Logger,
+  NotFoundException,
+  Optional,
 } from '@nestjs/common';
-
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 
-import { Order, OrderStatus } from './entities/order.entity';
-import { OrderItem } from './entities/order-item.entity';
+import {
+  CLOUD_NOTIFICATION_SENDER,
+  type CloudNotificationSender,
+} from '../cloud-notifications/interfaces/cloud-notification-sender.interface';
+import { Invoice } from '../invoices/entities/invoice.entity';
+import { ShipmentItem } from '../shipments/entities/shipment-item.entity';
 import { User, UserRole } from '../users/entities/user.entity';
-
-import { UpdateOrderDto } from './dto/update-order.dto';
+import { CreateOrderItemDto } from './dto/create-order-item.dto';
 import { UpdateOrderItemDto } from './dto/update-order-item.dto';
+import { UpdateOrderDto } from './dto/update-order.dto';
+import { OrderItem } from './entities/order-item.entity';
+import { Order, OrderStatus } from './entities/order.entity';
 
 @Injectable()
 export class OrdersService {
+  private readonly logger = new Logger(OrdersService.name);
+
   constructor(
     @InjectRepository(Order)
     private readonly orderRepository: Repository<Order>,
@@ -27,9 +37,12 @@ export class OrdersService {
 
     @InjectRepository(User)
     private readonly userRepository: Repository<User>,
+
+    @Optional()
+    @Inject(CLOUD_NOTIFICATION_SENDER)
+    private readonly cloudNotificationSender?: CloudNotificationSender,
   ) {}
 
-  // Create a new order
   async createOrder(
     userId: number,
     data: {
@@ -56,9 +69,7 @@ export class OrdersService {
     }
 
     if (!data.items || data.items.length === 0) {
-      throw new BadRequestException(
-        'Order must contain at least one item',
-      );
+      throw new BadRequestException('Order must contain at least one item');
     }
 
     const order = this.orderRepository.create({
@@ -82,9 +93,7 @@ export class OrdersService {
     return this.findOne(savedOrder.id, customer);
   }
 
-  // Get orders according to user role
   async findAll(user: User) {
-    // Admin can see all orders
     if (user.role === UserRole.ADMIN) {
       return this.orderRepository.find({
         relations: {
@@ -98,7 +107,6 @@ export class OrdersService {
       });
     }
 
-    // Agent can see only assigned orders
     if (user.role === UserRole.AGENT) {
       return this.orderRepository.find({
         where: {
@@ -117,7 +125,6 @@ export class OrdersService {
       });
     }
 
-    // Customer can see only their own orders
     return this.orderRepository.find({
       where: {
         customer: {
@@ -133,7 +140,6 @@ export class OrdersService {
     });
   }
 
-  // Get one order
   async findOne(orderId: number, user: User) {
     const order = await this.orderRepository.findOne({
       where: {
@@ -150,70 +156,19 @@ export class OrdersService {
       throw new NotFoundException('Order not found');
     }
 
-    // Customer can access only their own orders
-    if (
-      user.role === UserRole.CUSTOMER &&
-      order.customer.id !== user.id
-    ) {
-      throw new ForbiddenException(
-        'You are not allowed to access this order',
-      );
+    if (user.role === UserRole.CUSTOMER && order.customer.id !== user.id) {
+      throw new ForbiddenException('You are not allowed to access this order');
     }
 
-    // Agent can access only orders assigned to them
-    if (
-      user.role === UserRole.AGENT &&
-      order.agent?.id !== user.id
-    ) {
-      throw new ForbiddenException(
-        'You are not allowed to access this order',
-      );
+    if (user.role === UserRole.AGENT && order.agent?.id !== user.id) {
+      throw new ForbiddenException('You are not allowed to access this order');
     }
 
     return order;
   }
 
-  // Update order details (Admin or order owner)
-  async updateOrder(
-    orderId: number,
-    data: UpdateOrderDto,
-    user: User,
-  ) {
-    const order = await this.orderRepository.findOne({
-      where: {
-        id: orderId,
-      },
-      relations: {
-        customer: true,
-      },
-    });
-
-    if (!order) {
-      throw new NotFoundException('Order not found');
-    }
-
-    // Only admin or the order owner can edit
-    if (
-      user.role !== UserRole.ADMIN &&
-      (
-        user.role !== UserRole.CUSTOMER ||
-        order.customer.id !== user.id
-      )
-    ) {
-      throw new ForbiddenException(
-        'You are not allowed to update this order',
-      );
-    }
-
-    // Customers can edit pending orders only
-    if (
-      user.role === UserRole.CUSTOMER &&
-      order.status !== OrderStatus.PENDING
-    ) {
-      throw new BadRequestException(
-        'Only pending orders can be edited',
-      );
-    }
+  async updateOrder(orderId: number, data: UpdateOrderDto, user: User) {
+    const order = await this.findEditableOrder(orderId, user, 'update');
 
     if (data.notes !== undefined) {
       order.notes = data.notes;
@@ -224,50 +179,14 @@ export class OrdersService {
     return this.findOne(orderId, user);
   }
 
-  // Update an order item
   async updateOrderItem(
     orderId: number,
     itemId: number,
     data: UpdateOrderItemDto,
     user: User,
   ) {
-    const order = await this.orderRepository.findOne({
-      where: {
-        id: orderId,
-      },
-      relations: {
-        customer: true,
-      },
-    });
+    await this.findEditableOrder(orderId, user, 'update');
 
-    if (!order) {
-      throw new NotFoundException('Order not found');
-    }
-
-    // Only admin or the order owner can edit
-    if (
-      user.role !== UserRole.ADMIN &&
-      (
-        user.role !== UserRole.CUSTOMER ||
-        order.customer.id !== user.id
-      )
-    ) {
-      throw new ForbiddenException(
-        'You are not allowed to update this order',
-      );
-    }
-
-    // Customers can edit pending orders only
-    if (
-      user.role === UserRole.CUSTOMER &&
-      order.status !== OrderStatus.PENDING
-    ) {
-      throw new BadRequestException(
-        'Only pending orders can be edited',
-      );
-    }
-
-    // Find item inside the specified order
     const item = await this.orderItemRepository.findOne({
       where: {
         id: itemId,
@@ -278,12 +197,9 @@ export class OrdersService {
     });
 
     if (!item) {
-      throw new NotFoundException(
-        'Order item not found',
-      );
+      throw new NotFoundException('Order item not found');
     }
 
-    // Update only the supplied fields
     Object.assign(item, data);
 
     await this.orderItemRepository.save(item);
@@ -291,49 +207,9 @@ export class OrdersService {
     return this.findOne(orderId, user);
   }
 
-  // Delete an order item
-  async deleteOrderItem(
-    orderId: number,
-    itemId: number,
-    user: User,
-  ) {
-    const order = await this.orderRepository.findOne({
-      where: {
-        id: orderId,
-      },
-      relations: {
-        customer: true,
-      },
-    });
+  async deleteOrderItem(orderId: number, itemId: number, user: User) {
+    await this.findEditableOrder(orderId, user, 'update');
 
-    if (!order) {
-      throw new NotFoundException('Order not found');
-    }
-
-    // Only admin or the order owner can delete items
-    if (
-      user.role !== UserRole.ADMIN &&
-      (
-        user.role !== UserRole.CUSTOMER ||
-        order.customer.id !== user.id
-      )
-    ) {
-      throw new ForbiddenException(
-        'You are not allowed to delete items from this order',
-      );
-    }
-
-    // Customers can edit pending orders only
-    if (
-      user.role === UserRole.CUSTOMER &&
-      order.status !== OrderStatus.PENDING
-    ) {
-      throw new BadRequestException(
-        'Only pending orders can be edited',
-      );
-    }
-
-    // Find item inside the specified order
     const item = await this.orderItemRepository.findOne({
       where: {
         id: itemId,
@@ -344,12 +220,9 @@ export class OrdersService {
     });
 
     if (!item) {
-      throw new NotFoundException(
-        'Order item not found',
-      );
+      throw new NotFoundException('Order item not found');
     }
 
-    // Prevent deleting the last item
     const itemsCount = await this.orderItemRepository.count({
       where: {
         order: {
@@ -359,9 +232,7 @@ export class OrdersService {
     });
 
     if (itemsCount <= 1) {
-      throw new BadRequestException(
-        'An order must contain at least one item',
-      );
+      throw new BadRequestException('An order must contain at least one item');
     }
 
     await this.orderItemRepository.remove(item);
@@ -369,16 +240,83 @@ export class OrdersService {
     return this.findOne(orderId, user);
   }
 
-  // Assign order to an agent (Admin only)
-  async assignOrder(
-    orderId: number,
-    agentId: number,
-    user: User,
-  ) {
-    if (user.role !== UserRole.ADMIN) {
-      throw new ForbiddenException(
-        'Only admin can assign orders',
+  async addOrderItem(orderId: number, data: CreateOrderItemDto, user: User) {
+    const order = await this.findEditableOrder(orderId, user, 'update');
+
+    const item = this.orderItemRepository.create({
+      productName: data.productName,
+      productUrl: data.productUrl,
+      quantity: data.quantity,
+      unitPrice: data.unitPrice,
+      currency: data.currency,
+      notes: data.notes,
+      order,
+    });
+
+    await this.orderItemRepository.save(item);
+
+    return this.findOne(orderId, user);
+  }
+
+  async deleteOrder(orderId: number, user: User) {
+    const order = await this.findEditableOrder(orderId, user, 'delete');
+
+    const [invoiceCount, shipmentLinksCount] = await Promise.all([
+      this.orderRepository.manager.count(Invoice, {
+        where: { order: { id: orderId } },
+      }),
+      this.orderRepository.manager.count(ShipmentItem, {
+        where: { orderItem: { order: { id: orderId } } },
+      }),
+    ]);
+
+    if (invoiceCount > 0 || shipmentLinksCount > 0) {
+      throw new ConflictException(
+        'Cannot delete an order that already has an invoice or shipment items',
       );
+    }
+
+    await this.orderRepository.remove(order);
+
+    return { message: 'Order deleted successfully' };
+  }
+
+  private async findEditableOrder(
+    orderId: number,
+    user: User,
+    action: 'update' | 'delete',
+  ) {
+    const order = await this.orderRepository.findOne({
+      where: { id: orderId },
+      relations: { customer: true },
+    });
+
+    if (!order) {
+      throw new NotFoundException('Order not found');
+    }
+
+    if (
+      user.role !== UserRole.ADMIN &&
+      (user.role !== UserRole.CUSTOMER || order.customer.id !== user.id)
+    ) {
+      throw new ForbiddenException(
+        `You are not allowed to ${action} this order`,
+      );
+    }
+
+    if (
+      user.role === UserRole.CUSTOMER &&
+      order.status !== OrderStatus.PENDING
+    ) {
+      throw new BadRequestException('Only pending orders can be edited');
+    }
+
+    return order;
+  }
+
+  async assignOrder(orderId: number, agentId: number, user: User) {
+    if (user.role !== UserRole.ADMIN) {
+      throw new ForbiddenException('Only admin can assign orders');
     }
 
     const order = await this.orderRepository.findOne({
@@ -408,19 +346,9 @@ export class OrdersService {
     return this.orderRepository.save(order);
   }
 
-  // Update order status (Admin or assigned Agent)
-  async updateStatus(
-    orderId: number,
-    status: OrderStatus,
-    user: User,
-  ) {
-    if (
-      user.role !== UserRole.ADMIN &&
-      user.role !== UserRole.AGENT
-    ) {
-      throw new ForbiddenException(
-        'You are not allowed to update order status',
-      );
+  async updateStatus(orderId: number, status: OrderStatus, user: User) {
+    if (user.role !== UserRole.ADMIN && user.role !== UserRole.AGENT) {
+      throw new ForbiddenException('You are not allowed to update order status');
     }
 
     const order = await this.orderRepository.findOne({
@@ -429,6 +357,7 @@ export class OrdersService {
       },
       relations: {
         agent: true,
+        customer: true,
       },
     });
 
@@ -436,14 +365,8 @@ export class OrdersService {
       throw new NotFoundException('Order not found');
     }
 
-    // Agent can update only assigned orders
-    if (
-      user.role === UserRole.AGENT &&
-      order.agent?.id !== user.id
-    ) {
-      throw new ForbiddenException(
-        'You can only update orders assigned to you',
-      );
+    if (user.role === UserRole.AGENT && order.agent?.id !== user.id) {
+      throw new ForbiddenException('You can only update orders assigned to you');
     }
 
     if (!Object.values(OrderStatus).includes(status)) {
@@ -452,6 +375,23 @@ export class OrdersService {
 
     order.status = status;
 
-    return this.orderRepository.save(order);
+    const savedOrder = await this.orderRepository.save(order);
+
+    if (this.cloudNotificationSender && order.customer) {
+      try {
+        await this.cloudNotificationSender.sendOrderStatusNotifications([
+          {
+            orderNumber: savedOrder.orderNumber,
+            status,
+            customerEmail: order.customer.email,
+            customerName: order.customer.fullName,
+          },
+        ]);
+      } catch (error) {
+        this.logger.error('Could not dispatch cloud notification', error);
+      }
+    }
+
+    return savedOrder;
   }
 }

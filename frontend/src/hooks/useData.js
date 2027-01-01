@@ -7,6 +7,10 @@ export function useData(path) {
   const [version, setVersion] = useState(0);
 
   useEffect(() => {
+    if (!path) {
+      return;
+    }
+
     const controller = new AbortController();
 
     request(path, { signal: controller.signal })

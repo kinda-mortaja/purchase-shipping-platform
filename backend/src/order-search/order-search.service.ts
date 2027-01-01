@@ -7,7 +7,7 @@ import { OrderItem } from '../orders/entities/order-item.entity';
 import { Order } from '../orders/entities/order.entity';
 import { ShipmentItem } from '../shipments/entities/shipment-item.entity';
 import { UserRole } from '../users/entities/user.entity';
-import { SearchOrdersDto } from './dto/search-orders.dto/search-orders.dto';
+import { SearchOrdersDto } from './dto/search-orders.dto';
 
 @Injectable()
 export class OrderSearchService {

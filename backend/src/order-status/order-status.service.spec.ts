@@ -11,6 +11,7 @@ import { OrderStatusService } from './order-status.service';
 import { Order, OrderStatus } from '../orders/entities/order.entity';
 import { UserRole } from '../users/entities/user.entity';
 import { NotificationsService } from '../notifications/notifications.service';
+import { CLOUD_NOTIFICATION_SENDER } from '../cloud-notifications/interfaces/cloud-notification-sender.interface';
 
 describe('OrderStatusService', () => {
   let service: OrderStatusService;
@@ -45,6 +46,11 @@ describe('OrderStatusService', () => {
     manager: { transaction: jest.fn() },
   };
   const notificationsService = { createMany: jest.fn() };
+  const cloudNotificationSender = {
+    getChannelStatus: jest.fn(),
+    sendOrderStatusNotifications: jest.fn(),
+    sendTestNotification: jest.fn(),
+  };
 
   beforeEach(async () => {
     jest.resetAllMocks();
@@ -59,6 +65,10 @@ describe('OrderStatusService', () => {
         OrderStatusService,
         { provide: getRepositoryToken(Order), useValue: orderRepository },
         { provide: NotificationsService, useValue: notificationsService },
+        {
+          provide: CLOUD_NOTIFICATION_SENDER,
+          useValue: cloudNotificationSender,
+        },
       ],
     }).compile();
 
@@ -156,5 +166,32 @@ describe('OrderStatusService', () => {
         customer,
       ),
     ).rejects.toThrow(ForbiddenException);
+  });
+
+  it('dispatches cloud notifications without failing when cloud provider errors', async () => {
+    cloudNotificationSender.sendOrderStatusNotifications.mockRejectedValue(
+      new Error('Provider timeout'),
+    );
+
+    const result = await service.updateMany(
+      { orderIds: [1, 2], status: OrderStatus.PURCHASED, note: 'Shipped' },
+      agent,
+    );
+
+    expect(result.updated).toBe(2);
+    expect(
+      cloudNotificationSender.sendOrderStatusNotifications,
+    ).toHaveBeenCalledWith([
+      expect.objectContaining({
+        orderNumber: 'ORD-1',
+        status: OrderStatus.PURCHASED,
+        note: 'Shipped',
+      }),
+      expect.objectContaining({
+        orderNumber: 'ORD-2',
+        status: OrderStatus.PURCHASED,
+        note: 'Shipped',
+      }),
+    ]);
   });
 });

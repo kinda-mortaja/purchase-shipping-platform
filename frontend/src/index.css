@@ -64,6 +64,11 @@ body {
   display: flex;
   flex-direction: column;
   box-sizing: border-box;
+  overflow-x: clip;
+
+  @media (max-width: 1126px) {
+    border-inline: none;
+  }
 }
 
 h1,

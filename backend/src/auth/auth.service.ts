@@ -2,6 +2,7 @@
 import {
   Injectable,
   ConflictException,
+  NotFoundException,
   UnauthorizedException,
 } from '@nestjs/common';
 
@@ -11,8 +12,8 @@ import { JwtService } from '@nestjs/jwt';
 import * as bcrypt from 'bcryptjs';
 
 import { User, UserRole } from '../users/entities/user.entity';
-import { RegisterDto } from './dto/register.dto/register.dto';
-import { LoginDto } from './dto/login.dto/login.dto';
+import { RegisterDto } from './dto/register.dto';
+import { LoginDto } from './dto/login.dto';
 
 @Injectable()
 export class AuthService {
@@ -23,7 +24,6 @@ export class AuthService {
     private readonly jwtService: JwtService,
   ) {}
 
-  // Register a new customer
   async register(registerDto: RegisterDto) {
     const existingUser = await this.userRepository.findOne({
       where: { email: registerDto.email },
@@ -69,7 +69,6 @@ export class AuthService {
     };
   }
 
-  // Login an existing user
   async login(loginDto: LoginDto) {
     const user = await this.userRepository
       .createQueryBuilder('user')
@@ -112,6 +111,25 @@ export class AuthService {
         phone: user.phone,
         role: user.role,
       },
+    };
+  }
+
+  async getProfile(userId: number) {
+    const user = await this.userRepository.findOne({
+      where: { id: userId, isActive: true },
+    });
+
+    if (!user) {
+      throw new NotFoundException('User not found');
+    }
+
+    return {
+      id: user.id,
+      fullName: user.fullName,
+      email: user.email,
+      phone: user.phone,
+      role: user.role,
+      createdAt: user.createdAt,
     };
   }
 }

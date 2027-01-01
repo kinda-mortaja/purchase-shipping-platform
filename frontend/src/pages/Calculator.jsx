@@ -1,9 +1,11 @@
 import { useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import InvoiceSummary from "../components/InvoiceSummary";
+import { usePreferences } from "../context/usePreferences";
 import { request } from "../services/api";
 
 function Calculator() {
+  const { t } = usePreferences();
   const { orderId } = useParams();
   const navigate = useNavigate();
   const [commissionRate, setCommissionRate] = useState("");
@@ -44,10 +46,10 @@ function Calculator() {
 
   return (
     <main className="page">
-      <h1>Cost calculator</h1>
+      <h1>{t("costCalculator")}</h1>
       <form className="filters" onSubmit={handleCalculate}>
         <label>
-          Commission (%)
+          {t("commissionPercent")}
           <input
             type="number"
             min="0"
@@ -62,7 +64,7 @@ function Calculator() {
           />
         </label>
         <label>
-          Other fees
+          {t("otherFees")}
           <input
             type="number"
             min="0"
@@ -77,7 +79,7 @@ function Calculator() {
           />
         </label>
         <button type="submit" className="primary">
-          Calculate
+          {t("calculate")}
         </button>
       </form>
       {error && (
@@ -87,10 +89,12 @@ function Calculator() {
       )}
       {result && (
         <>
-          <h2>Order {result.orderNumber}</h2>
+          <h2>
+            {t("order")} {result.orderNumber}
+          </h2>
           <InvoiceSummary items={result.items} invoice={result} />
           <button type="button" className="primary" onClick={handleSave}>
-            Save invoice
+            {t("saveInvoice")}
           </button>
         </>
       )}

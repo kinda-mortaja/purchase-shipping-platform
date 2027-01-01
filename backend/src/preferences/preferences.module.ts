@@ -1,6 +1,8 @@
 import { Module } from '@nestjs/common';
 import { MongooseModule } from '@nestjs/mongoose';
 
+import { PreferencesController } from './preferences.controller';
+import { PreferencesService } from './preferences.service';
 import { Preference, PreferenceSchema } from './schemas/preference.schema';
 
 @Module({
@@ -9,6 +11,8 @@ import { Preference, PreferenceSchema } from './schemas/preference.schema';
       { name: Preference.name, schema: PreferenceSchema },
     ]),
   ],
-  exports: [MongooseModule],
+  controllers: [PreferencesController],
+  providers: [PreferencesService],
+  exports: [MongooseModule, PreferencesService],
 })
 export class PreferencesModule {}

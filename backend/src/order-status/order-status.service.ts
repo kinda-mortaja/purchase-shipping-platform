@@ -2,18 +2,24 @@ import {
   BadRequestException,
   ConflictException,
   ForbiddenException,
+  Inject,
   Injectable,
   Logger,
   NotFoundException,
+  Optional,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { In, Repository } from 'typeorm';
 
+import {
+  CLOUD_NOTIFICATION_SENDER,
+  type CloudNotificationSender,
+} from '../cloud-notifications/interfaces/cloud-notification-sender.interface';
 import { AuthUser } from '../common/auth-user';
 import { NotificationsService } from '../notifications/notifications.service';
 import { Order, OrderStatus } from '../orders/entities/order.entity';
 import { UserRole } from '../users/entities/user.entity';
-import { UpdateStatusDto } from './dto/update-status.dto/update-status.dto';
+import { UpdateStatusDto } from './dto/update-status.dto';
 
 const allowedStatuses: Record<OrderStatus, OrderStatus[]> = {
   [OrderStatus.PENDING]: [
@@ -41,6 +47,10 @@ export class OrderStatusService {
     private readonly orderRepository: Repository<Order>,
 
     private readonly notificationsService: NotificationsService,
+
+    @Optional()
+    @Inject(CLOUD_NOTIFICATION_SENDER)
+    private readonly cloudNotificationSender?: CloudNotificationSender,
   ) {}
 
   async updateMany(updateStatusDto: UpdateStatusDto, user: AuthUser) {
@@ -113,6 +123,22 @@ export class OrderStatusService {
       );
     } catch (error) {
       this.logger.error('Could not save the notifications', error);
+    }
+
+    if (this.cloudNotificationSender) {
+      try {
+        await this.cloudNotificationSender.sendOrderStatusNotifications(
+          orders.map((order) => ({
+            orderNumber: order.orderNumber,
+            status,
+            customerEmail: order.customer.email,
+            customerName: order.customer.fullName,
+            note,
+          })),
+        );
+      } catch (error) {
+        this.logger.error('Could not dispatch cloud notifications', error);
+      }
     }
 
     return {

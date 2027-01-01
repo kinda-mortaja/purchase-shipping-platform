@@ -1,12 +1,13 @@
 import { useState } from "react";
 import ConfirmDialog from "../components/ConfirmDialog";
 import Pagination from "../components/Pagination";
+import { usePreferences } from "../context/usePreferences";
 import { useData } from "../hooks/useData";
 import { request } from "../services/api";
-import { formatMoney, formatStatus } from "../utils/format";
 import { allowedStatuses } from "../utils/orderStatuses";
 
 function StatusUpdate({ user }) {
+  const { t, tStatus, formatConvertedMoney } = usePreferences();
   const [currentStatus, setCurrentStatus] = useState("approved");
   const [newStatus, setNewStatus] = useState("");
   const [note, setNote] = useState("");
@@ -67,34 +68,34 @@ function StatusUpdate({ user }) {
 
   return (
     <main className="page">
-      <h1>Status update</h1>
+      <h1>{t("statusUpdate")}</h1>
       <div className="filters">
         <label>
-          Current status
+          {t("currentStatus")}
           <select value={currentStatus} onChange={handleCurrentStatus}>
             {Object.keys(allowedStatuses).map((status) => (
               <option key={status} value={status}>
-                {formatStatus(status)}
+                {tStatus(status)}
               </option>
             ))}
           </select>
         </label>
         <label>
-          New status
+          {t("newStatus")}
           <select
             value={newStatus}
             onChange={(event) => setNewStatus(event.target.value)}
           >
-            <option value="">Choose a status</option>
+            <option value="">{t("chooseStatus")}</option>
             {options.map((status) => (
               <option key={status} value={status}>
-                {formatStatus(status)}
+                {tStatus(status)}
               </option>
             ))}
           </select>
         </label>
         <label>
-          Note for the customers
+          {t("noteForCustomers")}
           <input
             value={note}
             maxLength="300"
@@ -107,7 +108,7 @@ function StatusUpdate({ user }) {
           disabled={selected.length === 0 || !newStatus}
           onClick={() => setConfirming(true)}
         >
-          Update {selected.length} orders
+          {t("updateOrdersCount", { count: selected.length })}
         </button>
       </div>
       {message && <p role="status">{message}</p>}
@@ -116,7 +117,7 @@ function StatusUpdate({ user }) {
           {updateError || error}
         </p>
       )}
-      {data && data.total === 0 && <p>No orders with this status.</p>}
+      {data && data.total === 0 && <p>{t("noOrdersWithStatus")}</p>}
       {data && data.total > 0 && (
         <>
           <div className="table-wrapper">
@@ -126,7 +127,7 @@ function StatusUpdate({ user }) {
                   <th>
                     <input
                       type="checkbox"
-                      aria-label="Select all orders"
+                      aria-label={t("selectAllOrders")}
                       checked={allSelected}
                       onChange={() =>
                         setSelected(
@@ -135,10 +136,10 @@ function StatusUpdate({ user }) {
                       }
                     />
                   </th>
-                  <th>Order</th>
-                  <th>Customer</th>
-                  <th>Shipment</th>
-                  <th>Total</th>
+                  <th>{t("order")}</th>
+                  <th>{t("customer")}</th>
+                  <th>{t("shipment")}</th>
+                  <th>{t("total")}</th>
                 </tr>
               </thead>
               <tbody>
@@ -147,7 +148,7 @@ function StatusUpdate({ user }) {
                     <td>
                       <input
                         type="checkbox"
-                        aria-label={`Select order ${order.orderNumber}`}
+                        aria-label={`${t("order")} ${order.orderNumber}`}
                         checked={selected.includes(order.id)}
                         onChange={() => toggleOrder(order.id)}
                       />
@@ -155,7 +156,9 @@ function StatusUpdate({ user }) {
                     <td>{order.orderNumber}</td>
                     <td>{order.customerName}</td>
                     <td>{order.shipmentNumber ?? "-"}</td>
-                    <td>{formatMoney(order.total, order.currency)}</td>
+                    <td>
+                      {formatConvertedMoney(order.total, order.currency)}
+                    </td>
                   </tr>
                 ))}
               </tbody>
@@ -166,8 +169,12 @@ function StatusUpdate({ user }) {
       )}
       {confirming && (
         <ConfirmDialog
-          title="Update orders"
-          message={`Change ${selected.length} orders from ${formatStatus(currentStatus)} to ${formatStatus(newStatus)}?`}
+          title={t("updateOrdersTitle")}
+          message={t("updateOrdersConfirm", {
+            count: selected.length,
+            from: tStatus(currentStatus),
+            to: tStatus(newStatus),
+          })}
           onConfirm={handleConfirm}
           onCancel={() => setConfirming(false)}
         />

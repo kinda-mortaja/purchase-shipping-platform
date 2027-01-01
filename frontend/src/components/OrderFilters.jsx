@@ -1,7 +1,9 @@
+import { usePreferences } from "../context/usePreferences";
 import { orderStatuses } from "../utils/orderStatuses";
-import { formatStatus } from "../utils/format";
 
 function OrderFilters({ onApply }) {
+  const { t, tStatus } = usePreferences();
+
   function handleSubmit(event) {
     event.preventDefault();
     onApply(Object.fromEntries(new FormData(event.target)));
@@ -10,40 +12,40 @@ function OrderFilters({ onApply }) {
   return (
     <form className="filters" onSubmit={handleSubmit}>
       <label>
-        Customer or order number
+        {t("customerOrOrderNumber")}
         <input type="search" name="search" maxLength="100" />
       </label>
       <label>
-        Status
+        {t("status")}
         <select name="status">
-          <option value="">All</option>
+          <option value="">{t("all")}</option>
           {orderStatuses.map((status) => (
             <option key={status} value={status}>
-              {formatStatus(status)}
+              {tStatus(status)}
             </option>
           ))}
         </select>
       </label>
       <label>
-        Shipment number
+        {t("shipmentNumber")}
         <input name="shipmentNumber" maxLength="30" />
       </label>
       <label>
-        Sort by
+        {t("sortBy")}
         <select name="sortBy">
-          <option value="createdAt">Date</option>
-          <option value="total">Total</option>
+          <option value="createdAt">{t("date")}</option>
+          <option value="total">{t("total")}</option>
         </select>
       </label>
       <label>
-        Order
+        {t("sortOrder")}
         <select name="sortOrder">
-          <option value="DESC">Descending</option>
-          <option value="ASC">Ascending</option>
+          <option value="DESC">{t("descending")}</option>
+          <option value="ASC">{t("ascending")}</option>
         </select>
       </label>
       <button type="submit" className="primary">
-        Search
+        {t("search")}
       </button>
     </form>
   );

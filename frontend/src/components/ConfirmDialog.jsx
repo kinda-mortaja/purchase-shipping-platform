@@ -1,6 +1,8 @@
 import { useEffect, useRef } from "react";
+import { usePreferences } from "../context/usePreferences";
 
 function ConfirmDialog({ title, message, onConfirm, onCancel }) {
+  const { t } = usePreferences();
   const dialogRef = useRef(null);
 
   useEffect(() => {
@@ -13,10 +15,10 @@ function ConfirmDialog({ title, message, onConfirm, onCancel }) {
       <p>{message}</p>
       <div className="actions">
         <button type="button" onClick={onCancel}>
-          Cancel
+          {t("cancel")}
         </button>
         <button type="button" className="primary" onClick={onConfirm}>
-          Confirm
+          {t("confirm")}
         </button>
       </div>
     </dialog>

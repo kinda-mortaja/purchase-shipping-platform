@@ -2,7 +2,7 @@ import { Injectable, NotFoundException } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model } from 'mongoose';
 
-import { PaginationDto } from '../common/dto/pagination.dto/pagination.dto';
+import { PaginationDto } from '../common/dto/pagination.dto';
 import { Notification } from './schemas/notification.schema';
 
 @Injectable()

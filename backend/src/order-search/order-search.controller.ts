@@ -1,7 +1,7 @@
 import { Controller, Get, Query, Req, UseGuards } from '@nestjs/common';
 
-import { JwtAuthGuard } from '../auth/guards/jwt-auth/jwt-auth.guard';
-import { SearchOrdersDto } from './dto/search-orders.dto/search-orders.dto';
+import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
+import { SearchOrdersDto } from './dto/search-orders.dto';
 import { OrderSearchService } from './order-search.service';
 
 @Controller('order-search')

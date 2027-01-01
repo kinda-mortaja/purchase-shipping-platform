@@ -1,4 +1,4 @@
-import { Module } from '@nestjs/common';
+import { MiddlewareConsumer, Module, NestModule } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
 import { MongooseModule } from '@nestjs/mongoose';
 import { TypeOrmModule } from '@nestjs/typeorm';
@@ -15,6 +15,10 @@ import { OrderStatusModule } from './order-status/order-status.module';
 import { NotificationsModule } from './notifications/notifications.module';
 import { ItemNotesModule } from './item-notes/item-notes.module';
 import { PreferencesModule } from './preferences/preferences.module';
+import { DashboardModule } from './dashboard/dashboard.module';
+import { ExchangeRateModule } from './exchange-rate/exchange-rate.module';
+import { CloudNotificationsModule } from './cloud-notifications/cloud-notifications.module';
+import { RequestLoggerMiddleware } from './common/middleware/request-logger.middleware';
 
 @Module({
   imports: [
@@ -30,6 +34,10 @@ import { PreferencesModule } from './preferences/preferences.module';
       username: process.env.DB_USERNAME,
       password: process.env.DB_PASSWORD,
       database: process.env.DB_DATABASE,
+      ssl:
+        process.env.DB_SSL === 'true'
+          ? { rejectUnauthorized: false }
+          : undefined,
       autoLoadEntities: true,
       synchronize: false,
     }),
@@ -44,8 +52,15 @@ import { PreferencesModule } from './preferences/preferences.module';
     NotificationsModule,
     ItemNotesModule,
     PreferencesModule,
+    DashboardModule,
+    ExchangeRateModule,
+    CloudNotificationsModule,
   ],
   controllers: [AppController],
   providers: [AppService],
 })
-export class AppModule {}
+export class AppModule implements NestModule {
+  configure(consumer: MiddlewareConsumer) {
+    consumer.apply(RequestLoggerMiddleware).forRoutes('*');
+  }
+}

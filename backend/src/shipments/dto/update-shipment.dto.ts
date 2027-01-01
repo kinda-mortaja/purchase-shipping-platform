@@ -1,10 +1,10 @@
 import {
   IsDateString,
   IsEnum,
+  IsIn,
   IsNumber,
   IsOptional,
   IsString,
-  Max,
   MaxLength,
   Min,
 } from 'class-validator';
@@ -15,12 +15,12 @@ export class UpdateShipmentDto {
   @IsOptional()
   @IsString()
   @MaxLength(100)
-  trackingNumber?: string;
+  trackingNumber?: string | null;
 
   @IsOptional()
   @IsString()
   @MaxLength(100)
-  carrier?: string;
+  carrier?: string | null;
 
   @IsOptional()
   @IsEnum(ShipmentStatus)
@@ -29,27 +29,26 @@ export class UpdateShipmentDto {
   @IsOptional()
   @IsNumber({ maxDecimalPlaces: 2 })
   @Min(0)
-  @Max(9999999999)
   shippingCost?: number;
 
   @IsOptional()
-  @IsString()
-  @MaxLength(10)
+  @IsIn(['USD', 'ILS'])
   currency?: string;
 
   @IsOptional()
   @IsDateString()
-  shippedAt?: string;
+  shippedAt?: string | null;
 
   @IsOptional()
   @IsDateString()
-  estimatedArrival?: string;
+  estimatedArrival?: string | null;
 
   @IsOptional()
   @IsDateString()
-  deliveredAt?: string;
+  deliveredAt?: string | null;
 
   @IsOptional()
   @IsString()
-  notes?: string;
+  @MaxLength(1000)
+  notes?: string | null;
 }
