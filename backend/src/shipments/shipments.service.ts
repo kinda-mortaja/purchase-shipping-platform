@@ -9,7 +9,7 @@ import {
   Optional,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { In, Repository } from 'typeorm';
+import { In, Not, Repository } from 'typeorm';
 
 import {
   CLOUD_NOTIFICATION_SENDER,
@@ -17,6 +17,7 @@ import {
 } from '../cloud-notifications/interfaces/cloud-notification-sender.interface';
 import { AuthUser } from '../common/auth-user';
 import { NotificationsService } from '../notifications/notifications.service';
+import { OrderItem } from '../orders/entities/order-item.entity';
 import { Order, OrderStatus } from '../orders/entities/order.entity';
 import { UserRole } from '../users/entities/user.entity';
 import { CreateShipmentDto } from './dto/create-shipment.dto';
@@ -75,20 +76,24 @@ export class ShipmentsService {
       .groupBy('shipment.id')
       .orderBy('shipment.createdAt', 'DESC');
 
-    if (user.role === UserRole.CUSTOMER) {
-      const customerLinkedSubQuery = this.shipmentItemRepository
+    if (user.role !== UserRole.ADMIN) {
+      const ownShipmentsSubQuery = this.shipmentItemRepository
         .createQueryBuilder('csi')
         .innerJoin('csi.orderItem', 'coi')
         .innerJoin('coi.order', 'co')
         .select('csi.shipmentId')
-        .where('co.customerId = :customerId')
+        .where(
+          user.role === UserRole.AGENT
+            ? 'co.agentId = :userId'
+            : 'co.customerId = :userId',
+        )
         .getQuery();
 
       qb.where(
-        `(shipment.status = :openStatus OR shipment.id IN ${customerLinkedSubQuery})`,
+        `(shipment.status = :openStatus OR shipment.id IN ${ownShipmentsSubQuery})`,
         {
           openStatus: ShipmentStatus.PREPARING,
-          customerId: user.id,
+          userId: user.id,
         },
       );
     }
@@ -116,27 +121,30 @@ export class ShipmentsService {
         orderItem: {
           order: {
             customer: true,
+            agent: true,
           },
         },
       },
       order: { createdAt: 'ASC' },
     });
 
-    if (user.role === UserRole.CUSTOMER) {
-      const customerItems = shipmentItems.filter(
-        (entry) => entry.orderItem.order.customer.id === user.id,
+    if (user.role !== UserRole.ADMIN) {
+      const ownItems = shipmentItems.filter(({ orderItem: { order } }) =>
+        user.role === UserRole.AGENT
+          ? order.agent?.id === user.id
+          : order.customer.id === user.id,
       );
 
       if (
         shipment.status !== ShipmentStatus.PREPARING &&
-        customerItems.length === 0
+        ownItems.length === 0
       ) {
         throw new ForbiddenException('You are not allowed to access this shipment');
       }
 
       return {
         ...this.serializeShipment(shipment),
-        items: customerItems.map((entry) => this.mapShipmentItem(entry)),
+        items: ownItems.map((entry) => this.mapShipmentItem(entry)),
       };
     }
 
@@ -192,6 +200,21 @@ export class ShipmentsService {
 
     if (!shipment) {
       throw new NotFoundException('Shipment not found');
+    }
+
+    if (user.role === UserRole.AGENT) {
+      const ownItemsCount = await this.shipmentItemRepository.count({
+        where: {
+          shipment: { id },
+          orderItem: { order: { agent: { id: user.id } } },
+        },
+      });
+
+      if (ownItemsCount === 0) {
+        throw new ForbiddenException(
+          'You can only update shipments that hold orders assigned to you',
+        );
+      }
     }
 
     if (
@@ -284,11 +307,18 @@ export class ShipmentsService {
 
     const orders = await this.orderRepository.find({
       where: { id: In(orderIds) },
-      relations: { items: true, customer: true },
+      relations: { items: true, customer: true, agent: true },
     });
 
     if (orders.length !== orderIds.length) {
       throw new NotFoundException('Some selected orders were not found');
+    }
+
+    if (
+      user.role === UserRole.AGENT &&
+      orders.some((order) => order.agent?.id !== user.id)
+    ) {
+      throw new ForbiddenException('You can only add orders assigned to you');
     }
 
     const cancelled = orders.filter(
@@ -307,32 +337,54 @@ export class ShipmentsService {
       throw new BadRequestException('Selected orders contain no items');
     }
 
-    const existingLinks = await this.shipmentItemRepository.find({
-      where: {
-        shipment: { id: shipmentId },
-        orderItem: { id: In(allOrderItemIds) },
+    const toCreate = await this.shipmentItemRepository.manager.transaction(
+      async (manager) => {
+        await manager.find(OrderItem, {
+          where: { id: In(allOrderItemIds) },
+          lock: { mode: 'pessimistic_write' },
+        });
+
+        const activeLinks = await manager.find(ShipmentItem, {
+          where: {
+            orderItem: { id: In(allOrderItemIds) },
+            shipment: { status: Not(ShipmentStatus.CANCELLED) },
+          },
+          relations: { shipment: true, orderItem: { order: true } },
+        });
+
+        const shippedElsewhere = new Set(
+          activeLinks
+            .filter((link) => link.shipment.id !== shipmentId)
+            .map((link) => link.orderItem.order.orderNumber),
+        );
+        if (shippedElsewhere.size > 0) {
+          throw new BadRequestException(
+            `These orders are already in another shipment: ${[...shippedElsewhere].join(', ')}`,
+          );
+        }
+
+        const alreadyLinkedIds = new Set(
+          activeLinks.map((link) => link.orderItem.id),
+        );
+        const newItems = orders.flatMap((order) =>
+          order.items
+            .filter((item) => !alreadyLinkedIds.has(item.id))
+            .map((item) =>
+              this.shipmentItemRepository.create({
+                shipment,
+                orderItem: item,
+                quantity: item.quantity,
+              }),
+            ),
+        );
+
+        if (newItems.length > 0) {
+          await manager.save(newItems);
+        }
+
+        return newItems;
       },
-      relations: { orderItem: true },
-    });
-    const alreadyLinkedIds = new Set(
-      existingLinks.map((link) => link.orderItem.id),
     );
-
-    const toCreate = orders.flatMap((order) =>
-      order.items
-        .filter((item) => !alreadyLinkedIds.has(item.id))
-        .map((item) =>
-          this.shipmentItemRepository.create({
-            shipment,
-            orderItem: item,
-            quantity: item.quantity,
-          }),
-        ),
-    );
-
-    if (toCreate.length > 0) {
-      await this.shipmentItemRepository.save(toCreate);
-    }
 
     if (this.notificationsService && toCreate.length > 0) {
       try {
@@ -367,10 +419,20 @@ export class ShipmentsService {
         id: shipmentItemId,
         shipment: { id: shipmentId },
       },
+      relations: { orderItem: { order: { agent: true } } },
     });
 
     if (!link) {
       throw new NotFoundException('Shipment item not found');
+    }
+
+    if (
+      user.role === UserRole.AGENT &&
+      link.orderItem.order.agent?.id !== user.id
+    ) {
+      throw new ForbiddenException(
+        'You can only remove orders assigned to you',
+      );
     }
 
     await this.shipmentItemRepository.remove(link);
