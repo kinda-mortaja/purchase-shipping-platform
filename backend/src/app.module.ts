@@ -18,7 +18,7 @@ import { PreferencesModule } from './preferences/preferences.module';
 import { DashboardModule } from './dashboard/dashboard.module';
 import { ExchangeRateModule } from './exchange-rate/exchange-rate.module';
 import { CloudNotificationsModule } from './cloud-notifications/cloud-notifications.module';
-import { getDatabaseSsl } from './database/database-ssl';
+import { getDatabaseSecurity } from './database/database-security';
 import { RequestLoggerMiddleware } from './common/middleware/request-logger.middleware';
 
 @Module({
@@ -35,7 +35,7 @@ import { RequestLoggerMiddleware } from './common/middleware/request-logger.midd
       username: process.env.DB_USERNAME,
       password: process.env.DB_PASSWORD,
       database: process.env.DB_DATABASE,
-      ssl: getDatabaseSsl(),
+      ...getDatabaseSecurity(),
       autoLoadEntities: true,
       synchronize: false,
     }),

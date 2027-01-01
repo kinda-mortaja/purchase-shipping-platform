@@ -90,7 +90,7 @@ export class ShipmentsService {
         .getQuery();
 
       qb.where(
-        `(shipment.status = :openStatus OR shipment.id IN ${ownShipmentsSubQuery})`,
+        `(shipment.status = :openStatus OR shipment.id IN (${ownShipmentsSubQuery}))`,
         {
           openStatus: ShipmentStatus.PREPARING,
           userId: user.id,

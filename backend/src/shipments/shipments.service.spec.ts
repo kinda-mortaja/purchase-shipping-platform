@@ -27,7 +27,7 @@ function createQueryBuilderMock(rows: any[]) {
   qb.where = jest.fn(chain);
   qb.groupBy = jest.fn(chain);
   qb.orderBy = jest.fn(chain);
-  qb.getQuery = jest.fn(() => '(SELECT shipmentId FROM shipment_items)');
+  qb.getQuery = jest.fn(() => 'SELECT shipmentId FROM shipment_items');
   qb.getRawMany = jest.fn().mockResolvedValue(rows);
 
   return qb;
@@ -255,7 +255,7 @@ describe('ShipmentsService', () => {
 
       expect(subQb.where).toHaveBeenCalledWith(ownOrders);
       expect(mainQb.where).toHaveBeenCalledWith(
-        expect.stringContaining('shipment.status = :openStatus OR'),
+        '(shipment.status = :openStatus OR shipment.id IN (SELECT shipmentId FROM shipment_items))',
         { openStatus: 'preparing', userId: user.id },
       );
     },

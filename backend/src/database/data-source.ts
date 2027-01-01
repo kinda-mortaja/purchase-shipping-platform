@@ -10,7 +10,7 @@ import { OrderItem } from '../orders/entities/order-item.entity';
 import { Shipment } from '../shipments/entities/shipment.entity';
 import { ShipmentItem } from '../shipments/entities/shipment-item.entity';
 import { Invoice } from '../invoices/entities/invoice.entity';
-import { getDatabaseSsl } from './database-ssl';
+import { getDatabaseSecurity } from './database-security';
 
 export default new DataSource({
   type: 'mysql',
@@ -19,7 +19,7 @@ export default new DataSource({
   username: process.env.DB_USERNAME,
   password: process.env.DB_PASSWORD,
   database: process.env.DB_DATABASE,
-  ssl: getDatabaseSsl(),
+  ...getDatabaseSecurity(),
 
   entities: [
     User,
