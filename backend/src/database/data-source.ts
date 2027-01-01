@@ -11,6 +11,7 @@ import { Shipment } from '../shipments/entities/shipment.entity';
 import { ShipmentItem } from '../shipments/entities/shipment-item.entity';
 import { Invoice } from '../invoices/entities/invoice.entity';
 import { getDatabaseSecurity } from './database-security';
+import { databaseTimezone } from './database-timezone';
 
 export default new DataSource({
   type: 'mysql',
@@ -20,6 +21,7 @@ export default new DataSource({
   password: process.env.DB_PASSWORD,
   database: process.env.DB_DATABASE,
   ...getDatabaseSecurity(),
+  ...databaseTimezone,
 
   entities: [
     User,

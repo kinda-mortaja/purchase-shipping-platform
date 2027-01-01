@@ -19,6 +19,7 @@ import { DashboardModule } from './dashboard/dashboard.module';
 import { ExchangeRateModule } from './exchange-rate/exchange-rate.module';
 import { CloudNotificationsModule } from './cloud-notifications/cloud-notifications.module';
 import { getDatabaseSecurity } from './database/database-security';
+import { databaseTimezone } from './database/database-timezone';
 import { RequestLoggerMiddleware } from './common/middleware/request-logger.middleware';
 
 @Module({
@@ -36,6 +37,7 @@ import { RequestLoggerMiddleware } from './common/middleware/request-logger.midd
       password: process.env.DB_PASSWORD,
       database: process.env.DB_DATABASE,
       ...getDatabaseSecurity(),
+      ...databaseTimezone,
       autoLoadEntities: true,
       synchronize: false,
     }),
