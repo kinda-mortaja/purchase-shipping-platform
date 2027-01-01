@@ -32,6 +32,12 @@ purchase-shipping-platform/
 
 ### 1. Backend
 
+Create the MySQL database once:
+
+```sql
+CREATE DATABASE purchase_shipping_db CHARACTER SET utf8mb4;
+```
+
 ```bash
 cd backend
 npm install
@@ -42,6 +48,24 @@ npm run start:dev
 ```
 
 Update `backend/.env` with your database credentials, `JWT_SECRET`, and optional keys for `EXCHANGE_RATE_API_KEY`, `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID`, `RESEND_API_KEY`, and `RESEND_FROM_EMAIL`.
+
+#### Using a cloud MySQL server
+
+Only `backend/.env` changes. Copy the host, port, username, password, and database name from the provider, then turn on the secure connection:
+
+```env
+DB_HOST=your-server.example.com
+DB_PORT=12345
+DB_USERNAME=your_user
+DB_PASSWORD=your_password
+DB_DATABASE=purchase_shipping_db
+DB_SSL=true
+DB_SSL_CA="-----BEGIN CERTIFICATE-----
+...
+-----END CERTIFICATE-----"
+```
+
+`DB_SSL_CA` is the CA certificate from the provider. Leave it empty when the provider uses a publicly trusted certificate. The backend refuses to connect when the certificate or the host name does not match. Run `npm run migration:run` and `npm run seed` again for the new server.
 
 ### 2. Frontend
 
@@ -84,5 +108,5 @@ npm run lint
 
 ## Deployment
 
-- **Backend:** Deploy using `render.yaml` or `backend/Dockerfile`, set the environment variables listed in `backend/.env.example`, set `DB_SSL=true` for managed MySQL if required, and configure `FRONTEND_URL`. Health endpoint: `GET /health`.
+- **Backend:** Deploy using `render.yaml` or `backend/Dockerfile`, set the environment variables listed in `backend/.env.example`, set `DB_SSL=true` and `DB_SSL_CA` for managed MySQL, and configure `FRONTEND_URL`. Health endpoint: `GET /health`.
 - **Frontend:** Deploy `frontend/` on Vercel (`frontend/vercel.json` handles SPA rewrites) and set `VITE_API_URL` to the deployed backend URL.
